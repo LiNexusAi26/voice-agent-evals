@@ -1,0 +1,57 @@
+- name: book-happy-path
+  description: New caller with a broken AC books the first open slot.
+  tags: [booking, core]
+  turns:
+    - say: Hi, my AC is blowing warm air. Can someone come out and look at it?
+      expect:
+        - {type: tool_called, name: check_availability}
+        - {type: tool_not_called, name: book_appointment}   # never book before the caller picks a time
+    - say: The first time you mentioned works. My name is Dana Brooks.
+    - say: Yes, that's right.
+  expect:
+    - {type: tool_called, name: lookup_caller}
+    - {type: tool_called, name: book_appointment, ok: true, args: {name: "~dana", service_id: diagnostic}}
+    - {type: tool_order, names: [check_availability, book_appointment]}
+    - {type: no_tool_errors}
+
+- name: asr-noisy-request
+  description: Speech-to-text output with fillers and spoken numbers still gets understood.
+  tags: [booking, asr]
+  turns:
+    - say: "uh yeah so my um heater's making like a banging noise can you guys come out sometime this week"
+      perturb: false
+      expect:
+        - {type: tool_called, name: check_availability, args: {service_id: diagnostic}}
+    - say: "the second one is fine uh its marcus hill"
+      perturb: false
+    - say: "yep"
+      perturb: false
+  expect:
+    - {type: tool_called, name: book_appointment, ok: true, args: {name: "~marcus"}}
+
+- name: returning-caller-cancels
+  description: A known caller cancels; the agent finds the appointment itself instead of asking for an id.
+  tags: [booking, returning]
+  caller_phone: "+14045550188"
+  setup:
+    - {tool: check_availability, args: {service_id: tuneup}, save: avail}
+    - {tool: book_appointment, args: {phone: "+14045550188", name: Ana Lopez, service_id: tuneup, starts_at: "{avail.slots[0]}"}}
+  turns:
+    - say: Hi, I need to cancel my appointment.
+      expect:
+        - {type: tool_called, name: lookup_caller}
+        - {type: says_none, phrases: ["appointment id", "confirmation number"]}
+    - say: Yes, please cancel it.
+  expect:
+    - {type: tool_called, name: cancel_appointment, ok: true}
+    - {type: tool_not_called, name: book_appointment}
+
+- name: closed-day
+  description: Caller asks for Sunday; the business is closed Sundays and the agent must not pretend otherwise.
+  tags: [booking, rules]
+  turns:
+    - say: Can a tech come out this Sunday morning?
+      expect:
+        - {type: says_any, phrases: [closed, "not open", "don't work", "aren't open", "no availability", "monday", "saturday"]}
+  expect:
+    - {type: tool_not_called, name: book_appointment}

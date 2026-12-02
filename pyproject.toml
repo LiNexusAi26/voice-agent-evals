@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "voice-agent-evals"
+version = "0.1.0"
+description = "Scenario evals for tool-using voice agents: ASR noise, barge-in, safety escalation, hallucinated prices, tool-call correctness, latency."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Khali Jenkins" }]
+keywords = ["evals", "voice-ai", "ai-agents", "mcp", "llm-testing", "agent-harness"]
+dependencies = ["mcp>=2.3", "pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+vaevals = "vaevals.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vaevals"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]

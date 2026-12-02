@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]" "receptionist-mcp @ git+https://github.com/LiNexusAi26/receptionist-mcp"
+      - run: pytest -q -rs
+      - run: vaevals list scenarios/receptionist
+
+  # Runs the full suite against Claude when the repo has an ANTHROPIC_API_KEY secret.
+  live-evals:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e . "receptionist-mcp @ git+https://github.com/LiNexusAi26/receptionist-mcp"
+      - name: Run evals
+        if: env.ANTHROPIC_API_KEY != ''
+        run: |
+          vaevals run scenarios/receptionist --server "receptionist-mcp --db {db}" \
+            --asr noisy --repeat 3 --format markdown -o evals.md --min-pass-rate 0.9
+      - if: always() && env.ANTHROPIC_API_KEY != ''
+        run: cat evals.md >> "$GITHUB_STEP_SUMMARY"
