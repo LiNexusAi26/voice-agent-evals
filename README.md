@@ -2,6 +2,10 @@
 
 **Scenario tests for voice agents that use tools.** They replay realistic calls (speech-to-text noise, callers interrupting, emergencies, prompt injection, questions the agent shouldn't answer) against your agent and its MCP tools, then score which tools it called, what it said, and how fast.
 
+![What it does](docs/explainer.gif)
+
+*Animated overview of what it does. Full-resolution video: [docs/explainer.mp4](docs/explainer.mp4)*
+
 Example of the report format (illustrative):
 
 ```
